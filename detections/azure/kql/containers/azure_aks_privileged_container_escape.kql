@@ -1,0 +1,43 @@
+// Title: Azure Kubernetes Service (AKS) Privileged Container & Escape Primitive Deployment
+// Description: Detects the scheduling or creation of privileged pods, containers mounting the host root filesystem or runtime sockets (/var/run/docker.sock, containerd.sock), or sharing the host PID/network namespace in AKS. Attackers use these primitives to achieve container breakout and compromise the underlying Azure VM host node.
+// Author: Pulkit Rai
+// MITRE ATT&CK: T1611 (Escape to Host), T1610 (Deploy Container)
+// Data Sources: AKSAudit, AzureDiagnostics (kube-apiserver), ContainerLog
+// Severity: High
+
+let lookback = 24h;
+AKSAudit
+| where TimeGenerated >= ago(lookback)
+| where Verb in~ ("create", "update", "patch")
+| where ObjectRefResource in~ ("pods", "deployments", "daemonsets", "statefulsets")
+| extend RequestBody = parse_json(RequestBody)
+| extend PodSpec = case(
+    isnotnull(RequestBody.spec.template.spec), RequestBody.spec.template.spec,
+    isnotnull(RequestBody.spec), RequestBody.spec,
+    dynamic(null)
+)
+| extend Containers = PodSpec.containers
+| extend Volumes = PodSpec.volumes
+| extend HostPID = tobool(PodSpec.hostPID)
+| extend HostNetwork = tobool(PodSpec.hostNetwork)
+| extend HostIPC = tobool(PodSpec.hostIPC)
+| mv-expand Container = Containers
+| extend Privileged = tobool(Container.securityContext.privileged)
+| extend Caps = Container.securityContext.capabilities.add
+| mv-expand Volume = Volumes
+| extend HostPath = tostring(Volume.hostPath.path)
+| where Privileged == true 
+    or HostPID == true 
+    or HostPath in~ ("/", "/var/run/docker.sock", "/run/containerd/containerd.sock", "/etc/kubernetes")
+    or (isnotnull(Caps) and tostring(Caps) has_any ("CAP_SYS_ADMIN", "SYS_ADMIN", "CAP_SYS_RAWIO"))
+| project
+    TimeGenerated,
+    ClusterName = coalesce(ClusterName, tostring(parse_json(Properties).cluster_name), "AKS-Cluster"),
+    Namespace = coalesce(ObjectRefNamespace, tostring(RequestBody.metadata.namespace), "default"),
+    ResourceName = coalesce(ObjectRefName, tostring(RequestBody.metadata.name)),
+    User = coalesce(UserUsername, tostring(User.username), "Unknown"),
+    Privileged,
+    HostPID,
+    HostNetwork,
+    HostPath,
+    Caps

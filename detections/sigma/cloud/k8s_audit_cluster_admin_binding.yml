@@ -1,0 +1,28 @@
+title: Kubernetes Audit Cluster-Admin Role Binding Grant
+id: e891d452-9b21-4b13-89ea-194b632fa102
+status: test
+description: Detects the creation or modification of a Kubernetes ClusterRoleBinding granting cluster-admin privileges to a service account or user, which grants total administrative compromise over the entire cluster.
+author: Pulkit Rai
+date: 2026-11-29
+references:
+    - https://attack.mitre.org/techniques/T1098/
+    - https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles
+tags:
+    - attack.privilege_escalation
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: kubernetes
+    service: audit
+detection:
+    selection:
+        verb:
+            - 'create'
+            - 'update'
+            - 'patch'
+        objectRef.resource: 'clusterrolebindings'
+        requestObject.roleRef.name: 'cluster-admin'
+    condition: selection
+falsepositives:
+    - Legitimate cluster bootstrapping by automated Infrastructure-as-Code (Terraform, Pulumi, Helm)
+level: critical
