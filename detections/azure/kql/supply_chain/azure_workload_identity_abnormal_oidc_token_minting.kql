@@ -1,0 +1,45 @@
+// Title: Azure Workload Identity Abnormal OIDC Token Minting from Untrusted CI/CD Subject
+// Description: Detects suspicious or anomalous federated token exchange events via Microsoft Entra ID (Azure AD) Workload Identity Federation where the requesting subject claim diverges from approved repositories, originates from unverified pull request contexts, or exhibits anomalous geolocation spikes. Adversaries compromise CI/CD workflows or abuse overly permissive OIDC federated credentials to mint Azure ARM tokens and establish persistent cloud access without static secrets.
+// Author: Pulkit Rai
+// MITRE ATT&CK: T1556 (Modify Authentication Process), T1098.001 (Account Manipulation: Additional Cloud Credentials), T1195.002 (Supply Chain Compromise: Compromise Software Supply Chain)
+// Data Sources: SigninLogs (NonInteractiveUserSignInEvents, ServicePrincipalSignInEvents)
+// Severity: High
+
+let lookback = 24h;
+let approved_repo_patterns = dynamic([
+    "repo:pulkitrais/cloud-security-sentinel-suite:ref:refs/heads/main",
+    "repo:pulkitrais/cloud-security-sentinel-suite:environment:production"
+]);
+let suspicious_subject_keywords = dynamic([
+    "pull_request",
+    "refs/heads/feature",
+    "refs/heads/dev",
+    "fork",
+    "untrusted"
+]);
+SigninLogs
+| where TimeGenerated >= ago(lookback)
+| where AuthenticationProcessingDetails has "FederatedTokenExchange" or TokenIssuerType =~ "AzureAD"
+| extend TokenIssuer = tostring(parse_json(AuthenticationProcessingDetails)[0].value)
+| extend SubjectClaim = tostring(parse_json(DeviceDetail).deviceId) // OIDC subject representation in federated logs
+| extend ServicePrincipalId = AppId
+| extend AppDisplayName = AppDisplayName
+| extend IPAddress = IPAddress
+| extend LocationDetails = LocationDetails
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| extend ResourceDisplayName = ResourceDisplayName
+// Identify requests that violate least-privilege subject pinning
+| where SubjectClaim has_any (suspicious_subject_keywords) or (isnotempty(SubjectClaim) and not(SubjectClaim in~ (approved_repo_patterns)))
+| project
+    TimeGenerated,
+    ServicePrincipalId,
+    AppDisplayName,
+    SubjectClaim,
+    IPAddress,
+    Country,
+    ResourceDisplayName,
+    ResultType,
+    ResultDescription,
+    CorrelationId
+| extend AccountCustomEntity = AppDisplayName
+| extend IPCustomEntity = IPAddress

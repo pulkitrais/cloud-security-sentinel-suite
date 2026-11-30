@@ -1,6 +1,6 @@
 # Cloud Security Sentinel Suite
 
-A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, and the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, runtime behavioral analysis, and automated admission guardrail synthesis.
+A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, and the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis, Cloud OIDC Workload Identity trust auditing, dependency manifest/SBOM evaluation, and automated SLSA v1.0 Level 3 guardrail synthesis.
 
 ---
 
@@ -15,35 +15,44 @@ flowchart TD
         AI_TELEMETRY["Azure OpenAI & Cognitive Telemetry"]
         IAM_POLICIES["Cloud IAM & RBAC Permission Schemas"]
         K8S_LOGS["Kubernetes Audit Logs & Container Telemetry"]
+        CICD_LOGS["GitHub Actions & Azure DevOps Audit Logs"]
     end
 
-    subgraph IAMThreat ["2. IAM Threat Modeling & Lateral Movement"]
+    subgraph SupplyChain ["2. Supply Chain & CI/CD Defense"]
+        WORKFLOW_SCAN["Workflow Static Analyzer (PR Target, Injection, Unpinned)"]
+        OIDC_AUDIT["Cloud OIDC Workload Identity Trust Auditor"]
+        DEP_AUDIT["Dependency & SBOM Supply Chain Auditor"]
+        RUNNER_GUARD["Runner Hijacking & Network Exfiltration Monitor"]
+        SLSA_SYNTH["SLSA v1.0 Guardrail & OPA Rego Synthesizer"]
+    end
+
+    subgraph IAMThreat ["3. IAM Threat Modeling & Lateral Movement"]
         VECTOR_EVAL["Privilege Escalation Vector Detector"]
         ATTACK_GRAPH["Multi-Hop BFS Attack Graph Engine"]
         BLAST_RADIUS["Identity Blast Radius & Risk Scorer"]
         REMEDIATION_GEN["Automated SCP & Deny Guardrail Synthesizer"]
     end
 
-    subgraph ContainerSec ["3. Container & Workload Defense"]
+    subgraph ContainerSec ["4. Container & Workload Defense"]
         ESCAPE_EVAL["Container Breakout & Escape Detector"]
         RUNTIME_ANOMALY["Runtime Anomaly Engine (Reverse Shell, Miners)"]
         K8S_AUDIT["Kubernetes Audit Log Threat Analyzer"]
         GUARDRAIL_SYNTH["ValidatingAdmissionPolicy & OPA Synthesizer"]
     end
 
-    subgraph AISec ["4. AI Security & Guardrails (SOC7)"]
+    subgraph AISec ["5. AI Security & Guardrails (SOC7)"]
         INJ_DEFENSE["Prompt Injection & Jailbreak Defense"]
         SECRET_SCRUB["Reversible Secret Vault & Data Scrubber"]
         TOOL_GATE["Least Privilege Tool Policy Gate"]
         SOC7_TRIAGE["Automated KQL Hunting & Triage Copilot"]
     end
 
-    subgraph Parsing ["5. Threat Intel Normalization"]
+    subgraph Parsing ["6. Threat Intel Normalization"]
         PARSER["IOC Refanger & Bogon Filter"]
         WATCHLIST["Sentinel Watchlist & API Exporter"]
     end
 
-    subgraph Detection ["6. Detection & Correlation Engine"]
+    subgraph Detection ["7. Detection & Correlation Engine"]
         KQL["Microsoft Sentinel KQL Rules"]
         SIGMA["Multi-Cloud Sigma Rules"]
         CT_RULES["CloudTrail Threat Patterns"]
@@ -51,26 +60,28 @@ flowchart TD
         TI_CORR["Sentinel TI Feed Network Correlation"]
     end
 
-    subgraph SOAR ["7. SOAR Playbook Orchestration"]
+    subgraph SOAR ["8. SOAR Playbook Orchestration"]
         TRIAGE["Incident Blast Radius Triage"]
         PLAYBOOKS["Playbook Engine (Identity, Network, Persistence)"]
         ROLLBACK["Cryptographic Rollback Ledger"]
     end
 
-    subgraph Evaluation ["8. Verification & Auditing"]
+    subgraph Evaluation ["9. Verification & Auditing"]
         CIS["Compliance Baseline Evaluator"]
-        TESTS["Automated CI Test Suite (57 Tests Passing)"]
+        TESTS["Automated CI Test Suite (67 Tests Passing)"]
     end
 
-    subgraph Response ["9. Automated Containment & Hardening"]
+    subgraph Response ["10. Automated Containment & Hardening"]
         TOKEN_REVOKE["User Session & Token Revocation"]
         QUARANTINE["Instance Network Isolation"]
         STORAGE_FIX["Storage Exposure Lockdown"]
         FIREWALL_BLOCK["Perimeter IP Drop Rules"]
         SCP_DEPLOY["Automated SCP / Deny Guardrail Deployment"]
         ADMISSION_DEPLOY["Kubernetes Admission Policy Enforcement"]
+        CICD_GATE["CI/CD OPA Rego Gating & StepSecurity Deployment"]
     end
 
+    CICD_LOGS --> WORKFLOW_SCAN --> OIDC_AUDIT --> DEP_AUDIT --> RUNNER_GUARD --> SLSA_SYNTH --> CICD_GATE
     IAM_POLICIES --> VECTOR_EVAL --> ATTACK_GRAPH --> BLAST_RADIUS --> REMEDIATION_GEN --> SCP_DEPLOY
     K8S_LOGS --> ESCAPE_EVAL --> RUNTIME_ANOMALY --> K8S_AUDIT --> GUARDRAIL_SYNTH --> ADMISSION_DEPLOY
     TI_FEEDS --> PARSER --> WATCHLIST --> TI_CORR
@@ -81,6 +92,8 @@ flowchart TD
     AI_TELEMETRY --> AI_RULES
     K8S_LOGS --> KQL
     K8S_LOGS --> SIGMA
+    CICD_LOGS --> KQL
+    CICD_LOGS --> SIGMA
     KQL --> TRIAGE
     SIGMA --> TRIAGE
     CT_RULES --> TRIAGE
@@ -100,7 +113,7 @@ flowchart TD
 ```text
 cloud-security-sentinel-suite/
 ├── .github/workflows/
-│   └── ci.yml                     # Automated GitHub Actions CI pipeline (57 tests)
+│   └── ci.yml                     # Automated GitHub Actions CI pipeline (67 tests)
 ├── ai_security/                   # SOC7 AI security & LLM guardrails engine
 │   ├── __init__.py
 │   └── soc7_assistant.py          # Prompt injection, secret scrubber, tool policy & triage
@@ -122,6 +135,8 @@ cloud-security-sentinel-suite/
 │   │   ├── network/               # Open NSG inbound exposure detection
 │   │   ├── persistence/           # Service principal credential addition
 │   │   ├── storage/               # Blob public access configuration alerts
+│   │   ├── supply_chain/          # Workload identity & OIDC abnormal token minting
+│   │   │   └── azure_workload_identity_abnormal_oidc_token_minting.kql
 │   │   └── threat_intel/          # TI feed correlation with network telemetry
 │   ├── aws/cloudtrail/            # AWS security event detection rules
 │   │   ├── iam_backdoor_user_keys.json
@@ -130,6 +145,7 @@ cloud-security-sentinel-suite/
 │       ├── azure_cognitive_services_suspicious_activity.yml
 │       ├── azure_rbac_custom_role_privilege_escalation.yml
 │       ├── azure_service_principal_credentials_added.yml
+│       ├── github_actions_unauthorized_runner_registration.yml
 │       └── k8s_audit_cluster_admin_binding.yml
 ├── identity_threat/               # Cloud IAM privilege escalation & attack path engine
 │   ├── __init__.py
@@ -140,6 +156,9 @@ cloud-security-sentinel-suite/
 ├── soar/
 │   ├── __init__.py
 │   └── incident_playbook_orchestrator.py  # SOAR automated response & rollback engine
+├── supply_chain_security/         # Supply chain & CI/CD pipeline threat defense engine
+│   ├── __init__.py
+│   └── pipeline_defense_engine.py # Static workflow analyzer, OIDC auditor, SBOM auditor, & OPA/SLSA synthesizer
 ├── threat_intel/
 │   ├── __init__.py
 │   └── ioc_threat_enricher.py     # IOC parser, defang/refang, and Sentinel exporter
@@ -150,6 +169,7 @@ cloud-security-sentinel-suite/
 │   ├── test_iam_escalation_engine.py        # Unit tests for attack path traversal, blast radius & SCPs
 │   ├── test_remediation_modules.py          # Unit test suite for remediation
 │   ├── test_soar_playbook.py                # Unit test suite for SOAR playbooks
+│   ├── test_supply_chain_pipeline_defense.py # Unit tests for CI/CD workflow security, OIDC & supply chain
 │   └── test_threat_intelligence_enricher.py # Unit tests for TI parsing & export
 ├── requirements.txt
 └── README.md
@@ -161,6 +181,8 @@ cloud-security-sentinel-suite/
 
 | Rule Name | Format | Platform | Target Service | Severity | MITRE ATT&CK / ATLAS |
 |---|---|---|---|---|---|
+| Azure Workload Identity Abnormal OIDC Token Minting | KQL | Azure | Entra ID / SigninLogs | High | T1556, T1098.001, T1195.002 |
+| GitHub Actions Unauthorized Runner Registration | Sigma | Multi-Cloud | GitHub Audit Log | High | T1195.002, T1078.004 |
 | Azure AKS Privileged Container & Escape Primitives | KQL | Azure | AKSAudit / Containers | High | T1611, T1610 |
 | Kubernetes Audit Cluster-Admin Role Binding Grant | Sigma | Multi-Cloud | Kubernetes Audit | Critical | T1098, T1078 |
 | Azure AD PIM Elevation Abuse | KQL | Azure | Entra ID / AuditLogs | High | T1078.004, T1098.003 |
@@ -406,6 +428,61 @@ watchlist_csv = parser.export_sentinel_watchlist_csv(indicators)
 
 ---
 
+## Supply Chain & CI/CD Pipeline Threat Defense Engine
+
+The `supply_chain_security.pipeline_defense_engine` module safeguards software pipelines and cloud workload identities across GitHub Actions, GitLab CI, and Azure DevOps against supply chain attacks, pipeline hijacking, and token abuse:
+
+- **CI/CD Workflow Static Analysis (`WorkflowSecurityAnalyzer`)**:
+  - **`pull_request_target` Abuse Detection**: Flags dangerous combinations of `pull_request_target` triggers with untrusted checkout of head fork branches (`ref: ${{ github.event.pull_request.head.sha }}`).
+  - **Context Script Injection**: Detects direct string interpolation of untrusted variables (`${{ github.event.issue.title }}`, `${{ github.head_ref }}`) inside inline shell scripts (MITRE T1059.004).
+  - **Action SHA Pinning**: Identifies third-party actions pinned to mutable tags or branches instead of immutable 40-character commit SHAs.
+  - **Overprivileged Tokens**: Flags `permissions: write-all` and missing least-privilege permission blocks.
+  - **Plaintext Secret Scanning**: Detects hardcoded GitHub PATs, AWS keys, and private keys in pipeline manifests.
+  - **Unverified Binary Execution**: Flags dangerous `curl ... | bash` patterns lacking SHA-256 integrity verification.
+  - **SLSA v1.0 Level Derivation**: Computes Build Level 0 through Level 3 compliance scores.
+
+- **Cloud OIDC Workload Identity Trust Auditor (`OIDCFederationAuditor`)**:
+  - **AWS IAM AssumeRoleWithWebIdentity**: Audits trust policies for wildcard subject claims (`sub: repo:org/*:*`), missing branch constraints, and audience misconfigurations.
+  - **Azure Entra ID Workload Identity**: Audits federated credentials against unpinned PR branches, wildcards, and non-standard token exchange endpoints.
+  - **Automated Hardened Policy Synthesis**: Emits zero-trust, least-privilege IAM and Entra ID trust policies.
+
+- **Dependency & SBOM Supply Chain Auditor (`DependencySecurityAuditor`)**:
+  - Audits `requirements.txt` and CycloneDX SBOMs for typosquatting attacks, unpinned versions, and dependency confusion vulnerabilities (`--extra-index-url`).
+
+- **CI/CD Audit Event Threat Analyzer (`PipelineAuditEventAnalyzer`)**:
+  - Detects unauthorized self-hosted runner registrations (`org.register_self_hosted_runner`), branch protection rule destruction, and runner outbound network exfiltration beacons to paste sites.
+
+- **Automated Guardrail & Policy Synthesizer (`PipelineGuardrailSynthesizer`)**:
+  - Generates hardened GitHub Actions workflows with StepSecurity `harden-runner` and SHA pinning.
+  - Emits Open Policy Agent (OPA) Conftest Rego policies for CI PR validation gates.
+
+```python
+from supply_chain_security.pipeline_defense_engine import (
+    WorkflowSecurityAnalyzer,
+    OIDCFederationAuditor,
+    DependencySecurityAuditor,
+    SupplyChainDefenseSuite,
+)
+
+# 1. Analyze CI/CD workflow YAML
+analyzer = WorkflowSecurityAnalyzer()
+result = analyzer.analyze_workflow_yaml(workflow_content, "build.yml")
+print(f"Risk Score: {result.risk_score}/100 | SLSA Level: {result.slsa_level.value}")
+
+# 2. Audit Cloud OIDC Workload Identity Trust Policy
+oidc_auditor = OIDCFederationAuditor()
+audit_res = oidc_auditor.audit_aws_trust_policy(policy_doc, "arn:aws:iam::123:role/Deploy")
+if not audit_res.is_secure:
+    print(f"OIDC Findings: {[f.title for f in audit_res.findings]}")
+
+# 3. Generate Executive Supply Chain Posture Report
+suite = SupplyChainDefenseSuite()
+report_md = suite.generate_executive_report([result], [audit_res], [])
+print(report_md)
+```
+
+---
+
 ## Local Verification & Testing
 
 Execute the test suite locally using standard Python:
@@ -414,4 +491,4 @@ Execute the test suite locally using standard Python:
 python3 -m unittest discover -s tests -v
 ```
 
-All 57 test cases (detection rules, Sigma signatures, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
+All 67 test cases (detection rules, Sigma signatures, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
