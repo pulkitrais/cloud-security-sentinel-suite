@@ -1,0 +1,32 @@
+title: AWS KMS Destructive Key Deletion or Unauthorized Cross-Account Grant
+id: 7c4a9e12-5d81-4b3a-9e74-61f2c8d4a0b8
+status: test
+description: Detects destructive AWS KMS key lifecycle events (ScheduleKeyDeletion, DisableKey, DeleteImportedKeyMaterial) and cryptographic privilege modifications (PutKeyPolicy, CreateGrant) in CloudTrail. Adversaries compromise cloud IAM identities to execute cloud ransomware by scheduling deletion of customer-managed KMS keys or granting external AWS accounts decryption access to sensitive S3 and RDS data.
+author: Pulkit Rai
+date: 2026-12-09
+references:
+    - https://attack.mitre.org/techniques/T1486/
+    - https://attack.mitre.org/techniques/T1550/001/
+    - https://docs.aws.amazon.com/kms/latest/developerguide/logging-using-cloudtrail.html
+tags:
+    - attack.impact
+    - attack.persistence
+    - attack.t1486
+    - attack.t1485
+    - attack.t1098
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: 'kms.amazonaws.com'
+        eventName:
+            - 'ScheduleKeyDeletion'
+            - 'DisableKey'
+            - 'DeleteImportedKeyMaterial'
+            - 'PutKeyPolicy'
+            - 'CreateGrant'
+    condition: selection
+falsepositives:
+    - Planned cryptographic key decommissioning or authorized cross-account KMS grant creation by infrastructure-as-code pipelines during approved change windows.
+level: critical

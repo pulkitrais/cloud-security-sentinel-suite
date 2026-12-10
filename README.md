@@ -1,6 +1,6 @@
 # Cloud Security Sentinel Suite
 
-A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, and the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis, Cloud OIDC Workload Identity trust auditing, dependency manifest/SBOM evaluation, and automated SLSA v1.0 Level 3 guardrail synthesis.
+A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis and OIDC auditing, and the **Cloud Secrets, Key Vault & KMS Defense Engine** for credential exposure scanning, Key Vault/KMS posture auditing, and ransomware key-destruction detection.
 
 ---
 
@@ -68,7 +68,7 @@ flowchart TD
 
     subgraph Evaluation ["9. Verification & Auditing"]
         CIS["Compliance Baseline Evaluator"]
-        TESTS["Automated CI Test Suite (67 Tests Passing)"]
+        TESTS["Automated CI Test Suite (75 Tests Passing)"]
     end
 
     subgraph Response ["10. Automated Containment & Hardening"]
@@ -113,7 +113,7 @@ flowchart TD
 ```text
 cloud-security-sentinel-suite/
 ├── .github/workflows/
-│   └── ci.yml                     # Automated GitHub Actions CI pipeline (67 tests)
+│   └── ci.yml                     # Automated GitHub Actions CI pipeline (75 tests)
 ├── ai_security/                   # SOC7 AI security & LLM guardrails engine
 │   ├── __init__.py
 │   └── soc7_assistant.py          # Prompt injection, secret scrubber, tool policy & triage
@@ -134,6 +134,8 @@ cloud-security-sentinel-suite/
 │   │   │   └── azure_rbac_custom_role_privilege_escalation.kql
 │   │   ├── network/               # Open NSG inbound exposure detection
 │   │   ├── persistence/           # Service principal credential addition
+│   │   ├── secrets/               # Key Vault secret harvesting & purge detection
+│   │   │   └── azure_key_vault_bulk_secret_access_and_purge.kql
 │   │   ├── storage/               # Blob public access configuration alerts
 │   │   ├── supply_chain/          # Workload identity & OIDC abnormal token minting
 │   │   │   └── azure_workload_identity_abnormal_oidc_token_minting.kql
@@ -142,6 +144,7 @@ cloud-security-sentinel-suite/
 │   │   ├── iam_backdoor_user_keys.json
 │   │   └── s3_bucket_policy_tampering.json
 │   └── sigma/cloud/               # Multi-cloud Sigma detection rules
+│       ├── aws_kms_destructive_key_deletion_or_external_grant.yml
 │       ├── azure_cognitive_services_suspicious_activity.yml
 │       ├── azure_rbac_custom_role_privilege_escalation.yml
 │       ├── azure_service_principal_credentials_added.yml
@@ -153,6 +156,9 @@ cloud-security-sentinel-suite/
 ├── remediation/python/
 │   ├── quarantine_compromised_instance.py # Compute isolation actions
 │   └── remediate_storage_exposure.py      # Storage access remediation
+├── secrets_security/              # Cloud secrets, Key Vault & KMS defense engine
+│   ├── __init__.py
+│   └── vault_kms_defense_engine.py # Secret scanner, KV/KMS auditor, telemetry & guardrails
 ├── soar/
 │   ├── __init__.py
 │   └── incident_playbook_orchestrator.py  # SOAR automated response & rollback engine
@@ -168,6 +174,7 @@ cloud-security-sentinel-suite/
 │   ├── test_detection_syntax.py             # KQL, CloudTrail, & Sigma validation
 │   ├── test_iam_escalation_engine.py        # Unit tests for attack path traversal, blast radius & SCPs
 │   ├── test_remediation_modules.py          # Unit test suite for remediation
+│   ├── test_secrets_vault_defense.py        # Unit tests for secret scanning, Key Vault & KMS defense
 │   ├── test_soar_playbook.py                # Unit test suite for SOAR playbooks
 │   ├── test_supply_chain_pipeline_defense.py # Unit tests for CI/CD workflow security, OIDC & supply chain
 │   └── test_threat_intelligence_enricher.py # Unit tests for TI parsing & export
@@ -181,6 +188,8 @@ cloud-security-sentinel-suite/
 
 | Rule Name | Format | Platform | Target Service | Severity | MITRE ATT&CK / ATLAS |
 |---|---|---|---|---|---|
+| Azure Key Vault Bulk Secret Harvesting & Purge | KQL | Azure | Azure Key Vault / AzureDiagnostics | High | T1555.006, T1485, T1486, T1098 |
+| AWS KMS Destructive Key Deletion or External Grant | Sigma | AWS | AWS CloudTrail / KMS | Critical | T1486, T1485, T1550.001, T1098 |
 | Azure Workload Identity Abnormal OIDC Token Minting | KQL | Azure | Entra ID / SigninLogs | High | T1556, T1098.001, T1195.002 |
 | GitHub Actions Unauthorized Runner Registration | Sigma | Multi-Cloud | GitHub Audit Log | High | T1195.002, T1078.004 |
 | Azure AKS Privileged Container & Escape Primitives | KQL | Azure | AKSAudit / Containers | High | T1611, T1610 |
@@ -483,6 +492,20 @@ print(report_md)
 
 ---
 
+## Cloud Secrets, Key Vault & KMS Defense Engine
+
+The `secrets_security.vault_kms_defense_engine` module protects cloud cryptographic keys, secrets managers, and IaC configurations against credential leakage, policy drift, bulk harvesting, and cloud ransomware key destruction:
+
+- **Secret Exposure & Entropy Scanner (`SecretExposureScanner`)**: Scans IaC templates, Terraform variables, and config files using compiled credential signatures (AWS keys, Azure connection strings, GitHub PATs, private keys, JWTs) and Shannon entropy analysis while redacting matched secret values in findings.
+- **Multi-Cloud Vault & KMS Posture Auditor (`VaultPolicyAuditor`)**:
+  - **Azure Key Vault**: Checks soft-delete, purge protection, Azure RBAC authorization, public network ACLs, and overprivileged `purge`/`*` access policies.
+  - **AWS KMS**: Audits automatic key rotation, wildcard principals lacking `Condition` blocks, untrusted cross-account access, and broad `kms:ScheduleKeyDeletion` exposure.
+  - **AWS Secrets Manager**: Verifies automatic rotation, Customer Managed KMS Key (CMK) encryption, and wildcard `GetSecretValue` resource policies.
+- **Audit Telemetry Anomaly Analyzer (`VaultAuditTelemetryAnalyzer`)**: Detects bulk secret harvesting bursts (`SecretGet`/`SecretList`), destructive ransomware operations (`ScheduleKeyDeletion`, `KeyPurge`, `SecretPurge`), unauthorized external `CreateGrant` calls, and Tor/scripted client anomalies.
+- **Guardrail Synthesizer (`VaultGuardrailSynthesizer`)**: Emits least-privilege AWS KMS key policies (scoped via `kms:ViaService` and `kms:CallerAccount`) and hardened Azure Key Vault Terraform HCL definitions.
+
+---
+
 ## Local Verification & Testing
 
 Execute the test suite locally using standard Python:
@@ -491,4 +514,4 @@ Execute the test suite locally using standard Python:
 python3 -m unittest discover -s tests -v
 ```
 
-All 67 test cases (detection rules, Sigma signatures, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
+All 75 test cases (detection rules, Sigma signatures, secrets/Key Vault/KMS defense, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
