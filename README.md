@@ -1,6 +1,6 @@
 # Cloud Security Sentinel Suite
 
-A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis and OIDC auditing, and the **Cloud Secrets, Key Vault & KMS Defense Engine** for credential exposure scanning, Key Vault/KMS posture auditing, and ransomware key-destruction detection.
+A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis and OIDC auditing, the **Cloud Secrets, Key Vault & KMS Defense Engine** for credential exposure scanning, Key Vault/KMS posture auditing, and ransomware key-destruction detection, and the **Cloud Network Egress, DNS Tunneling & Data Exfiltration Defense Engine** for covert DNS tunnel hunting, C2 beacon jitter analysis, and multi-cloud firewall guardrails.
 
 ---
 
@@ -68,7 +68,7 @@ flowchart TD
 
     subgraph Evaluation ["9. Verification & Auditing"]
         CIS["Compliance Baseline Evaluator"]
-        TESTS["Automated CI Test Suite (75 Tests Passing)"]
+        TESTS["Automated CI Test Suite (81 Tests Passing)"]
     end
 
     subgraph Response ["10. Automated Containment & Hardening"]
@@ -113,7 +113,7 @@ flowchart TD
 ```text
 cloud-security-sentinel-suite/
 ├── .github/workflows/
-│   └── ci.yml                     # Automated GitHub Actions CI pipeline (75 tests)
+│   └── ci.yml                     # Automated GitHub Actions CI pipeline (81 tests)
 ├── ai_security/                   # SOC7 AI security & LLM guardrails engine
 │   ├── __init__.py
 │   └── soc7_assistant.py          # Prompt injection, secret scrubber, tool policy & triage
@@ -132,7 +132,9 @@ cloud-security-sentinel-suite/
 │   │   ├── identity/              # PIM elevation, RBAC custom role abuse & persistence
 │   │   │   ├── azure_ad_pim_elevation_abuse.kql
 │   │   │   └── azure_rbac_custom_role_privilege_escalation.kql
-│   │   ├── network/               # Open NSG inbound exposure detection
+│   │   ├── network/               # Open NSG inbound exposure & DNS tunneling / egress exfiltration detection
+│   │   │   ├── azure_dns_tunneling_and_egress_exfiltration.kql
+│   │   │   └── nsg_allow_all_inbound_rule.kql
 │   │   ├── persistence/           # Service principal credential addition
 │   │   ├── secrets/               # Key Vault secret harvesting & purge detection
 │   │   │   └── azure_key_vault_bulk_secret_access_and_purge.kql
@@ -145,6 +147,7 @@ cloud-security-sentinel-suite/
 │   │   └── s3_bucket_policy_tampering.json
 │   └── sigma/cloud/               # Multi-cloud Sigma detection rules
 │       ├── aws_kms_destructive_key_deletion_or_external_grant.yml
+│       ├── aws_vpc_dns_tunneling_or_unauthorized_egress.yml
 │       ├── azure_cognitive_services_suspicious_activity.yml
 │       ├── azure_rbac_custom_role_privilege_escalation.yml
 │       ├── azure_service_principal_credentials_added.yml
@@ -153,6 +156,9 @@ cloud-security-sentinel-suite/
 ├── identity_threat/               # Cloud IAM privilege escalation & attack path engine
 │   ├── __init__.py
 │   └── iam_escalation_engine.py   # Multi-cloud attack graph, BFS path finder, blast radius & SCP generator
+├── network_security/              # Network egress, DNS tunneling & exfiltration defense engine
+│   ├── __init__.py
+│   └── egress_exfiltration_engine.py # DNS tunnel detector, flow beacon analyzer & FW guardrails
 ├── remediation/python/
 │   ├── quarantine_compromised_instance.py # Compute isolation actions
 │   └── remediate_storage_exposure.py      # Storage access remediation
@@ -173,6 +179,7 @@ cloud-security-sentinel-suite/
 │   ├── test_container_workload_defense.py   # Unit tests for container escape, runtime & K8s audit
 │   ├── test_detection_syntax.py             # KQL, CloudTrail, & Sigma validation
 │   ├── test_iam_escalation_engine.py        # Unit tests for attack path traversal, blast radius & SCPs
+│   ├── test_network_egress_defense.py       # Unit tests for DNS tunneling, C2 beaconing & egress audits
 │   ├── test_remediation_modules.py          # Unit test suite for remediation
 │   ├── test_secrets_vault_defense.py        # Unit tests for secret scanning, Key Vault & KMS defense
 │   ├── test_soar_playbook.py                # Unit test suite for SOAR playbooks
@@ -188,6 +195,8 @@ cloud-security-sentinel-suite/
 
 | Rule Name | Format | Platform | Target Service | Severity | MITRE ATT&CK / ATLAS |
 |---|---|---|---|---|---|
+| Azure DNS Tunneling & Asymmetric Egress Exfiltration | KQL | Azure | DnsEvents / AzureNetworkAnalytics_CL | High | T1048.003, T1071.004, T1048 |
+| AWS VPC Unauthorized Egress or DNS Tunneling | Sigma | AWS | AWS VPC Flow Logs | High | T1048.003, T1071.004, T1090 |
 | Azure Key Vault Bulk Secret Harvesting & Purge | KQL | Azure | Azure Key Vault / AzureDiagnostics | High | T1555.006, T1485, T1486, T1098 |
 | AWS KMS Destructive Key Deletion or External Grant | Sigma | AWS | AWS CloudTrail / KMS | Critical | T1486, T1485, T1550.001, T1098 |
 | Azure Workload Identity Abnormal OIDC Token Minting | KQL | Azure | Entra ID / SigninLogs | High | T1556, T1098.001, T1195.002 |
@@ -506,6 +515,17 @@ The `secrets_security.vault_kms_defense_engine` module protects cloud cryptograp
 
 ---
 
+## Cloud Network Egress, DNS Tunneling & Data Exfiltration Defense Engine
+
+The `network_security.egress_exfiltration_engine` module detects covert command-and-control channels, DNS exfiltration, anomalous outbound byte transfers, and insecure cloud firewall egress rules:
+
+- **DNS Tunneling & DGA Detector (`DNSTunnelingDetector`)**: Computes Shannon entropy and encoding signatures (hex, Base32, Base64url) across subdomain labels, detects high-volume unique subdomain bursts per apex domain with `TXT`/`NULL`/`CNAME` bursts, and flags Domain Generation Algorithm (DGA) hostnames while honoring trusted cloud domain suffixes.
+- **VPC / NSG Flow Log Exfiltration & Beaconing Analyzer (`EgressFlowAnalyzer`)**: Identifies asymmetric high-volume outbound transfers to public IPs (`bytes_out >> bytes_in`), computes inter-arrival time jitter (`CV <= 0.15`) to trap periodic C2 beacons, and alerts on unauthorized outbound management/covert ports (`22`, `3389`, `445`, `4444`, `6667`, `9001`, `9050`).
+- **Cloud Firewall & Flow-Log Auditor (`NetworkPolicyAuditor`)**: Audits Azure NSGs and AWS Security Groups for `0.0.0.0/0` or `*` exposure on sensitive ports, unrestricted internet egress, and missing/short-retention VPC or NSG flow logging.
+- **Zero-Trust Egress Guardrail Synthesizer (`EgressGuardrailSynthesizer`)**: Generates hardened Azure Firewall Network & Application Rule Collections (JSON) and least-privilege AWS Security Group + VPC Flow Logs Terraform HCL.
+
+---
+
 ## Local Verification & Testing
 
 Execute the test suite locally using standard Python:
@@ -514,4 +534,4 @@ Execute the test suite locally using standard Python:
 python3 -m unittest discover -s tests -v
 ```
 
-All 75 test cases (detection rules, Sigma signatures, secrets/Key Vault/KMS defense, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
+All 81 test cases (detection rules, Sigma signatures, network egress/DNS tunneling defense, secrets/Key Vault/KMS defense, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.

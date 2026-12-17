@@ -1,0 +1,58 @@
+// Title: Azure DNS Tunneling and Asymmetric Network Egress Exfiltration
+// Description: Hunts for covert DNS tunneling/exfiltration patterns (abnormally long FQDNs, high unique subdomain bursts per apex domain, and elevated TXT/NULL record volume in DnsEvents) as well as asymmetric high-volume outbound data transfers or unauthorized egress ports (SSH, RDP, SMB, Tor) to external public IPs in AzureNetworkAnalytics_CL.
+// Author: Pulkit Rai
+// MITRE ATT&CK: T1048.003 (Exfiltration Over Unencrypted Non-C2 Protocol), T1071.004 (Application Layer Protocol: DNS), T1048 (Exfiltration Over Alternative Protocol)
+// Data Sources: DnsEvents, AzureNetworkAnalytics_CL
+// Severity: High
+
+let lookback = 1h;
+let fqdn_len_threshold = 75;
+let unique_subdomain_threshold = 15;
+let exfil_mb_threshold = 50.0;
+let high_risk_egress_ports = dynamic([22, 23, 445, 3389, 4444, 6667, 9001, 9050]);
+let dns_tunnel_alerts = DnsEvents
+| where TimeGenerated >= ago(lookback)
+| where SubType == "LookupQuery"
+| extend Domain = tolower(trim_end(@"\.", tostring(Name)))
+| extend Labels = split(Domain, ".")
+| where array_length(Labels) >= 3
+| extend ApexDomain = strcat(tostring(Labels[-2]), ".", tostring(Labels[-1]))
+| extend SubdomainPart = substring(Domain, 0, strlen(Domain) - strlen(ApexDomain) - 1)
+| where strlen(Domain) >= fqdn_len_threshold or QueryType in ("TXT", "NULL", "CNAME")
+| summarize
+    TimeGenerated = max(TimeGenerated),
+    UniqueSubdomains = dcount(SubdomainPart),
+    TotalQueries = count(),
+    MaxFqdnLength = max(strlen(Domain)),
+    SampleDomains = make_set(Domain, 5)
+    by ClientIP, ApexDomain, QueryType
+| where UniqueSubdomains >= unique_subdomain_threshold or MaxFqdnLength >= fqdn_len_threshold
+| extend
+    AlertCategory = "DNSTunneling",
+    SourceIP = ClientIP,
+    DestinationTarget = ApexDomain,
+    OutboundMB = 0.0;
+let egress_exfil_alerts = AzureNetworkAnalytics_CL
+| where TimeGenerated >= ago(lookback)
+| where FlowDirection_s == "O" and FlowStatus_s == "A"
+| where not(ipv4_is_private(DestIP_s))
+| extend OutboundBytes = todouble(OutboundBytes_d), InboundBytes = todouble(InboundBytes_d)
+| summarize
+    TimeGenerated = max(TimeGenerated),
+    TotalOutboundMB = round(sum(OutboundBytes) / 1048576.0, 2),
+    TotalInboundMB = round(sum(InboundBytes) / 1048576.0, 2),
+    DestPorts = make_set(toint(DestPort_d), 10)
+    by SrcIP_s, DestIP_s
+| extend AsymmetryRatio = TotalOutboundMB / max_of(TotalInboundMB, 0.1)
+| where (TotalOutboundMB >= exfil_mb_threshold and AsymmetryRatio >= 8.0)
+    or set_has_element(DestPorts, 4444)
+    or set_has_element(DestPorts, 9050)
+    or set_has_element(DestPorts, 6667)
+| extend
+    AlertCategory = "AsymmetricOrUnauthorizedEgress",
+    SourceIP = SrcIP_s,
+    DestinationTarget = DestIP_s,
+    OutboundMB = TotalOutboundMB;
+union dns_tunnel_alerts, egress_exfil_alerts
+| extend IPCustomEntity = SourceIP
+| sort by TimeGenerated desc

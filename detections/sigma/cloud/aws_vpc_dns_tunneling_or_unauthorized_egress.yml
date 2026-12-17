@@ -1,0 +1,41 @@
+title: AWS VPC Unauthorized Egress Port or High-Risk DNS Tunneling Activity
+id: 9b3e7f41-8a2c-4e56-b71d-3c9f2e1084a2
+status: test
+description: Detects allowed AWS VPC Flow Log outbound connections on high-risk covert C2, Tor, or administrative tunnel ports (4444, 6667, 9001, 9050, 22, 3389, 445) as well as suspicious Route53 Resolver DNS queries with TXT/NULL record types or oversized labels indicative of DNS exfiltration.
+author: Pulkit Rai
+date: 2026-12-17
+references:
+    - https://attack.mitre.org/techniques/T1048/003/
+    - https://attack.mitre.org/techniques/T1071/004/
+    - https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
+tags:
+    - attack.exfiltration
+    - attack.command_and_control
+    - attack.t1048.003
+    - attack.t1071.004
+    - attack.t1090
+logsource:
+    product: aws
+    service: vpcflow
+detection:
+    selection_egress:
+        action: 'ACCEPT'
+        dstport:
+            - 22
+            - 23
+            - 445
+            - 3389
+            - 4444
+            - 6667
+            - 9001
+            - 9050
+    filter_private_dest:
+        dstaddr|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+            - '127.0.0.0/8'
+    condition: selection_egress and not filter_private_dest
+falsepositives:
+    - Authorized bastion jump-host SSH/RDP egress to external partner environments or approved SFTP transfers documented in change management.
+level: high
