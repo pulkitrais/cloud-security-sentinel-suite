@@ -1,0 +1,37 @@
+// Title: Azure Managed Identity Token Replay & Disk Snapshot Exfiltration
+// Description: Detects potential SSRF/IMDS credential theft where an Azure Managed Identity token is replayed from an anomalous public IP outside Azure datacenter ranges or paired with Managed Disk SAS URI export (beginGetAccess/action) and unauthorized VM RunCommand execution.
+// Author: Pulkit Rai
+// MITRE ATT&CK: T1552.005 (Cloud Instance Metadata API), T1537 (Transfer Data to Cloud Account), T1651 (Cloud Administration Command)
+// Data Sources: AzureActivity, AADManagedIdentitySignInLogs
+// Severity: High
+
+let lookback = 24h;
+let disk_and_cmd_events = AzureActivity
+| where TimeGenerated >= ago(lookback)
+| where OperationNameValue in~ (
+    "Microsoft.Compute/disks/beginGetAccess/action",
+    "Microsoft.Compute/snapshots/beginGetAccess/action",
+    "Microsoft.Compute/virtualMachines/runCommand/action"
+)
+| where ActivityStatusValue in~ ("Success", "Succeeded", "Start")
+| extend
+    AlertCategory = iff(OperationNameValue has "beginGetAccess", "ManagedDiskOrSnapshotSASExport", "VMRunCommandExecution"),
+    Actor = Caller,
+    SourceIP = CallerIpAddress,
+    TargetResource = tostring(_ResourceId)
+| project TimeGenerated, AlertCategory, Actor, SourceIP, OperationNameValue, TargetResource;
+let mi_external_replay = AADManagedIdentitySignInLogs
+| where TimeGenerated >= ago(lookback)
+| where ResultType == "0"
+| where isnotempty(IPAddress) and not(ipv4_is_private(IPAddress))
+| where AutonomousSystemNumber !in (8075, 8068, 8069, 12076) // Non-Microsoft ASN replay
+| extend
+    AlertCategory = "ManagedIdentityExternalReplay",
+    Actor = ServicePrincipalName,
+    SourceIP = IPAddress,
+    OperationNameValue = strcat("MI-SignIn:", ResourceDisplayName),
+    TargetResource = AppId
+| project TimeGenerated, AlertCategory, Actor, SourceIP, OperationNameValue, TargetResource;
+union disk_and_cmd_events, mi_external_replay
+| extend IPCustomEntity = SourceIP, AccountCustomEntity = Actor
+| sort by TimeGenerated desc

@@ -1,6 +1,6 @@
 # Cloud Security Sentinel Suite
 
-A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis and OIDC auditing, the **Cloud Secrets, Key Vault & KMS Defense Engine** for credential exposure scanning, Key Vault/KMS posture auditing, and ransomware key-destruction detection, and the **Cloud Network Egress, DNS Tunneling & Data Exfiltration Defense Engine** for covert DNS tunnel hunting, C2 beacon jitter analysis, and multi-cloud firewall guardrails.
+A production-grade cloud security engineering, threat detection, and AI defense suite built for Microsoft Sentinel and multi-cloud environments. It delivers validated KQL analytic rules, multi-cloud Sigma detection signatures, CloudTrail alert patterns, a SOAR automated incident response playbook orchestrator with cryptographic rollback tokens, threat intelligence ingestion engines, **SOC7: an AI Security & LLM Guardrails framework** (OWASP LLM Top 10 & MITRE ATLAS), the **Cloud IAM Privilege Escalation & Lateral Movement Threat Engine** for modeling attack graphs, the **Cloud Container & Kubernetes Workload Runtime Threat Defense Engine** for container breakout detection, the **Supply Chain & CI/CD Pipeline Threat Defense Engine** for static workflow analysis and OIDC auditing, the **Cloud Secrets, Key Vault & KMS Defense Engine** for credential exposure scanning, Key Vault/KMS posture auditing, and ransomware key-destruction detection, the **Cloud Network Egress, DNS Tunneling & Data Exfiltration Defense Engine** for covert DNS tunnel hunting, C2 beacon jitter analysis, and multi-cloud firewall guardrails, and the **Cloud Compute, Serverless & IMDS Metadata Defense Engine** for IMDSv1 SSRF exposure auditing, AWS Lambda/Azure Function hardening, snapshot exfiltration hunting, and SCP/Terraform guardrail synthesis.
 
 ---
 
@@ -68,7 +68,7 @@ flowchart TD
 
     subgraph Evaluation ["9. Verification & Auditing"]
         CIS["Compliance Baseline Evaluator"]
-        TESTS["Automated CI Test Suite (81 Tests Passing)"]
+        TESTS["Automated CI Test Suite (89 Tests Passing)"]
     end
 
     subgraph Response ["10. Automated Containment & Hardening"]
@@ -113,12 +113,15 @@ flowchart TD
 ```text
 cloud-security-sentinel-suite/
 ├── .github/workflows/
-│   └── ci.yml                     # Automated GitHub Actions CI pipeline (81 tests)
+│   └── ci.yml                     # Automated GitHub Actions CI pipeline (89 tests)
 ├── ai_security/                   # SOC7 AI security & LLM guardrails engine
 │   ├── __init__.py
 │   └── soc7_assistant.py          # Prompt injection, secret scrubber, tool policy & triage
 ├── compliance/
 │   └── cis_azure_benchmark_audit.py # Config audit against baseline standards
+├── compute_security/              # Compute, IMDSv2 & serverless security defense engine
+│   ├── __init__.py
+│   └── serverless_imds_defense_engine.py # IMDS posture, Lambda/Func audit, telemetry & SCP/TF guardrails
 ├── container_security/            # Container breakout, runtime anomaly & K8s admission engine
 │   ├── __init__.py
 │   └── workload_defense_engine.py # Escape detector, runtime monitor, audit analyzer & policy synthesizer
@@ -126,7 +129,9 @@ cloud-security-sentinel-suite/
 │   ├── azure/kql/                 # KQL queries mapped to MITRE ATT&CK
 │   │   ├── ai_workloads/          # Azure OpenAI prompt injection & fuzzing detection
 │   │   │   └── azure_openai_prompt_injection_spike.kql
-│   │   ├── compute/               # Run Command execution detection
+│   │   ├── compute/               # Run Command, Managed Identity replay & snapshot SAS export detection
+│   │   │   ├── azure_imds_token_replay_and_snapshot_exfil.kql
+│   │   │   └── vm_run_command_execution.kql
 │   │   ├── containers/            # AKS privileged container & escape primitive detection
 │   │   │   └── azure_aks_privileged_container_escape.kql
 │   │   ├── identity/              # PIM elevation, RBAC custom role abuse & persistence
@@ -143,9 +148,11 @@ cloud-security-sentinel-suite/
 │   │   │   └── azure_workload_identity_abnormal_oidc_token_minting.kql
 │   │   └── threat_intel/          # TI feed correlation with network telemetry
 │   ├── aws/cloudtrail/            # AWS security event detection rules
+│   │   ├── ec2_snapshot_public_exfiltration.json
 │   │   ├── iam_backdoor_user_keys.json
 │   │   └── s3_bucket_policy_tampering.json
 │   └── sigma/cloud/               # Multi-cloud Sigma detection rules
+│       ├── aws_ec2_imds_credential_abuse_or_snapshot_exfil.yml
 │       ├── aws_kms_destructive_key_deletion_or_external_grant.yml
 │       ├── aws_vpc_dns_tunneling_or_unauthorized_egress.yml
 │       ├── azure_cognitive_services_suspicious_activity.yml
@@ -176,6 +183,7 @@ cloud-security-sentinel-suite/
 │   └── ioc_threat_enricher.py     # IOC parser, defang/refang, and Sentinel exporter
 ├── tests/
 │   ├── test_ai_security_soc7.py             # Unit tests for prompt injection, scrubbing & triage
+│   ├── test_compute_serverless_imds_defense.py # Unit tests for IMDS, serverless, snapshots & guardrails
 │   ├── test_container_workload_defense.py   # Unit tests for container escape, runtime & K8s audit
 │   ├── test_detection_syntax.py             # KQL, CloudTrail, & Sigma validation
 │   ├── test_iam_escalation_engine.py        # Unit tests for attack path traversal, blast radius & SCPs
@@ -195,6 +203,9 @@ cloud-security-sentinel-suite/
 
 | Rule Name | Format | Platform | Target Service | Severity | MITRE ATT&CK / ATLAS |
 |---|---|---|---|---|---|
+| Azure Managed Identity Replay & Disk Snapshot Exfiltration | KQL | Azure | AzureActivity / AADManagedIdentitySignInLogs | High | T1552.005, T1537, T1651 |
+| AWS EC2 IMDS Abuse, Snapshot Exfiltration, or Lambda Backdoor | Sigma | AWS | AWS CloudTrail | High | T1552.005, T1537, T1651 |
+| Public or Cross-Account EBS Snapshot Exfiltration | JSON | AWS | Amazon EC2 | Critical | T1537, T1552.001 |
 | Azure DNS Tunneling & Asymmetric Egress Exfiltration | KQL | Azure | DnsEvents / AzureNetworkAnalytics_CL | High | T1048.003, T1071.004, T1048 |
 | AWS VPC Unauthorized Egress or DNS Tunneling | Sigma | AWS | AWS VPC Flow Logs | High | T1048.003, T1071.004, T1090 |
 | Azure Key Vault Bulk Secret Harvesting & Purge | KQL | Azure | Azure Key Vault / AzureDiagnostics | High | T1555.006, T1485, T1486, T1098 |
@@ -526,6 +537,17 @@ The `network_security.egress_exfiltration_engine` module detects covert command-
 
 ---
 
+## Cloud Compute, Serverless & IMDS Metadata Defense Engine
+
+The `compute_security.serverless_imds_defense_engine` module hardens cloud compute instances, metadata services, and serverless workloads against SSRF credential theft, snapshot exfiltration, and runtime hijacking:
+
+- **IMDS & Compute Posture Auditor (`IMDSPostureAuditor`)**: Audits AWS EC2 instances/launch templates for IMDSv1 exposure (`HttpTokens=optional`), excessive container hop limits (`HttpPutResponseHopLimit > 1`), publicly routable privileged IAM/Managed Identity hosts, and hardcoded secrets or unsafe `curl | bash` patterns in user-data.
+- **Serverless Security Auditor (`ServerlessSecurityAuditor`)**: Audits AWS Lambda and Azure Functions for unauthenticated/anonymous endpoints, wildcard CORS, weak TLS, overprivileged execution/RBAC roles, EOL runtimes, untrusted external Lambda layers, and plaintext credentials in environment variables (with automatic redaction).
+- **Compute Telemetry Analyzer (`ComputeTelemetryAnalyzer`)**: Hunts CloudTrail and Azure Activity Logs for external IP replay of EC2/Managed Identity credentials, public or cross-account EBS snapshot sharing (`ModifySnapshotAttribute`), Azure Managed Disk SAS export (`beginGetAccess/action`), non-CI Lambda backdoors, `SendCommand`/`runCommand` execution, and GPU cryptojacking surges.
+- **Guardrail Synthesizer (`ComputeGuardrailSynthesizer`)**: Emits AWS Organizations SCP JSON enforcing IMDSv2 (`ec2:MetadataHttpTokens=required`), `hop_limit <= 1`, and snapshot sharing blocks, alongside hardened Terraform HCL templates.
+
+---
+
 ## Local Verification & Testing
 
 Execute the test suite locally using standard Python:
@@ -534,4 +556,4 @@ Execute the test suite locally using standard Python:
 python3 -m unittest discover -s tests -v
 ```
 
-All 81 test cases (detection rules, Sigma signatures, network egress/DNS tunneling defense, secrets/Key Vault/KMS defense, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.
+All 89 test cases (detection rules, Sigma signatures, compute/serverless/IMDS defense, network egress/DNS tunneling defense, secrets/Key Vault/KMS defense, supply chain pipeline defense, container workload defense, IAM privilege escalation models, threat intelligence modules, SOAR playbooks, remediation modules, and SOC7 AI guardrails) are automatically validated on every push via GitHub Actions.

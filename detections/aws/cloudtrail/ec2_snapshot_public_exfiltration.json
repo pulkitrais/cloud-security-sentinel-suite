@@ -1,0 +1,17 @@
+{
+  "rule_id": "AWS-CMP-003",
+  "title": "Public or Cross-Account EBS Snapshot Exfiltration",
+  "description": "Detects modification of AWS EBS snapshot permissions to share volumes publicly (group='all') or with unapproved external AWS accounts, commonly used to exfiltrate sensitive disk images.",
+  "severity": "Critical",
+  "mitre_attack": [
+    "T1537",
+    "T1552.001"
+  ],
+  "event_source": "ec2.amazonaws.com",
+  "event_name": "ModifySnapshotAttribute",
+  "query": {
+    "filter": "eventSource = 'ec2.amazonaws.com' AND eventName = 'ModifySnapshotAttribute'",
+    "alert_condition": "requestParameters.createVolumePermission.add.items.group = 'all' OR requestParameters.createVolumePermission.add.items.userId NOT IN trusted_accounts"
+  },
+  "remediation_action": "revoke_snapshot_public_access"
+}
